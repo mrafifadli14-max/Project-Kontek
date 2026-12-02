@@ -33,7 +33,7 @@ const seedData = [
 
     document.addEventListener("DOMContentLoaded", () => {
       lucide.createIcons();
-      switchRole('mahasiswa');
+      switchRole('mahasiswa', false);
       renderAll();
     });
 
@@ -46,7 +46,7 @@ const seedData = [
     }
 
     // SWITCH USER ROLE (MAHASISWA / ADMIN ATASAN / TEKNISI)
-    function switchRole(role) {
+    function switchRole(role, notify = true) {
       currentRole = role;
       const rMhs = document.getElementById('role-mhs');
       const rAdm = document.getElementById('role-admin');
@@ -98,12 +98,21 @@ const seedData = [
         `;
       }
       lucide.createIcons();
+      if (notify) {
+        const roleNames = {
+          mahasiswa: "Mahasiswa",
+          admin: "Admin / Kepala Sarpras",
+          teknisi: "Teknisi Lapangan"
+        };
+        showToast(`Mode ${roleNames[role]} aktif.`, "info", "Mode pengguna");
+      }
     }
 
     // FORM FUNCTIONS
     function quickSelect(kat, lok) {
       document.getElementById('mhs-kategori').value = kat;
       document.getElementById('mhs-lokasi').value = lok;
+      showToast("Kategori dan lokasi awal telah diisikan ke formulir.", "success", "Pilihan fasilitas");
     }
 
     function previewUploadFoto(event) {
@@ -114,6 +123,7 @@ const seedData = [
           tempFotoUrl = e.target.result;
           document.getElementById('mhs-preview-img').src = tempFotoUrl;
           document.getElementById('mhs-preview-box').classList.remove('hidden');
+          showToast("Foto berhasil dimuat dan siap dikirim.", "success", "Foto bukti");
         };
         reader.readAsDataURL(file);
       }
@@ -123,6 +133,7 @@ const seedData = [
       tempFotoUrl = "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=400&q=80";
       document.getElementById('mhs-preview-img').src = tempFotoUrl;
       document.getElementById('mhs-preview-box').classList.remove('hidden');
+      showToast("Foto sampel demo telah digunakan.", "info", "Foto bukti");
     }
 
     function submitLaporan(e) {
@@ -152,7 +163,7 @@ const seedData = [
       e.target.reset();
       tempFotoUrl = "";
       document.getElementById('mhs-preview-box').classList.add('hidden');
-      alert("Laporan berhasil dikirim ke Admin Sarpras!");
+      showToast(`Laporan ${newLaporan.id} berhasil dikirim ke Admin Sarpras.`, "success", "Laporan terkirim");
     }
 
     // ACTIONS ADMIN / ATASAN
@@ -165,6 +176,7 @@ const seedData = [
           item.status = "Diproses";
           item.catatanTeknisi = `Ditugaskan kepada ${namaTeknisi}, sedang dalam penjadwalan pengecekan.`;
           renderAll();
+          showToast(`${item.id} ditugaskan kepada ${namaTeknisi}.`, "success", "Teknisi ditugaskan");
         }
       }
     }
@@ -177,7 +189,7 @@ const seedData = [
         if (cttn !== null && cttn.trim() !== "") {
           item.catatanTeknisi = cttn;
           renderAll();
-          alert("Catatan teknisi berhasil diperbarui dan langsung dikirim ke sistem pelapor!");
+          showToast("Catatan teknisi berhasil diperbarui.", "success", "Progress tersimpan");
         }
       }
     }
@@ -190,7 +202,7 @@ const seedData = [
           item.catatanTeknisi = cttnAkhir;
           item.status = "Selesai";
           renderAll();
-          alert("Konfirmasi selesai dikirim! Status laporan kini resmi Selesai.");
+          showToast(`${item.id} telah dikonfirmasi selesai.`, "success", "Tugas selesai");
         }
       }
     }
@@ -304,5 +316,40 @@ const seedData = [
         localStorage.removeItem('fti_lapor_v3');
         laporanList = [...seedData];
         renderAll();
+        showToast("Data telah dikembalikan ke kondisi awal demo.", "success", "Data direset");
       }
+    }
+
+    function showToast(message, type = "success", title = "Berhasil") {
+      const region = document.getElementById("toast-region");
+      if (!region) return;
+
+      const toast = document.createElement("div");
+      toast.className = `toast toast--${type}`;
+      toast.setAttribute("role", type === "error" ? "alert" : "status");
+
+      const content = document.createElement("div");
+      content.className = "toast__content";
+
+      const titleElement = document.createElement("span");
+      titleElement.className = "toast__title";
+      titleElement.textContent = title;
+
+      const messageElement = document.createElement("span");
+      messageElement.className = "toast__message";
+      messageElement.textContent = message;
+
+      const closeButton = document.createElement("button");
+      closeButton.className = "toast__close";
+      closeButton.type = "button";
+      closeButton.setAttribute("aria-label", "Tutup notifikasi");
+      closeButton.innerHTML = '<i data-lucide="x" class="w-4 h-4"></i>';
+      closeButton.addEventListener("click", () => toast.remove());
+
+      content.append(titleElement, messageElement);
+      toast.append(content, closeButton);
+      region.appendChild(toast);
+      lucide.createIcons({ attrs: { "aria-hidden": "true" } });
+
+      window.setTimeout(() => toast.remove(), 5000);
     }
